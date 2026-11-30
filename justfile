@@ -31,3 +31,7 @@ start:
 # the judge path
 up:
     docker compose up --build
+
+# run the eval cases against Gemini (needs GEMINI_API_KEY)
+eval:
+    bun evals/run.ts

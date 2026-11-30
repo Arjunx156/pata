@@ -6,7 +6,7 @@ Indians give directions to their homes by speaking them: "past the Milma booth, 
 
 Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2, everyday access track.
 
-- Live app: _added at submission_
+- Live app: https://pata-voice.vercel.app
 - Demo video: _added at submission_
 
 ![Pata, following a route in Hindi](docs/follow.png)
@@ -71,7 +71,7 @@ shared/       Zod schemas and geometry used by both sides
 src/          the app: screens/, components/, lib/
 ```
 
-Develop with `just api` and `just dev` in two terminals; `just check` type-checks and lints.
+Develop with `just api` and `just dev` in two terminals; `just check` type-checks and lints. `just eval` runs six property checks against Gemini (route pinning, a spoken correction, Hindi and Tamil scripts, an answered question, and a question the household never answered); they passed 17 of 18 times across three runs. The test audio is synthetic speech, so it holds no one's voice.
 
 ## Judging criteria, and where to see them
 
