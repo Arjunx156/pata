@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Lang, Route, TrailPoint } from "../../shared/schema";
+import { BackBar } from "../components/Brand";
 import { LanguagePicker } from "../components/LanguagePicker";
 import { MapView } from "../components/MapView";
+import { Wave, Working } from "../components/Voice";
 import { ApiError, api, failureText } from "../lib/api";
-import { useGeo, useWakeLock } from "../lib/hooks";
+import { buzz, useGeo, useWakeLock } from "../lib/hooks";
 import { LINES } from "../lib/langs";
 import { type Clip, type Mic, MicError, openMic } from "../lib/mic";
 import { speak } from "../lib/speech";
@@ -25,13 +27,15 @@ function loadPending(): Pending | null {
   }
 }
 
-export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: string[]) => void; onBack: () => void }) {
-  const [lang, setLang] = useState<Lang>("ml");
-  const [phase, setPhase] = useState<Phase>("lang");
+type Props = { onDone: (route: Route, unclear: string[]) => void; onBack: () => void; initialLang?: Lang };
+
+export function Record({ onDone, onBack, initialLang }: Props) {
+  const [lang, setLang] = useState<Lang>(initialLang ?? "ml");
+  const [phase, setPhase] = useState<Phase>(initialLang ? "ready" : "lang");
+  const [levels, setLevels] = useState<number[]>([]);
   const [trail, setTrail] = useState<TrailPoint[]>([]);
   const [pins, setPins] = useState<{ lat: number; lng: number }[]>([]);
   const [elapsed, setElapsed] = useState(0);
-  const [level, setLevel] = useState(0);
   const [error, setError] = useState("");
   const [pending, setPending] = useState<Pending | null>(loadPending);
 
@@ -41,6 +45,11 @@ export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: str
   const speaking = useRef(false);
   const geo = useGeo(phase === "ready" || phase === "recording");
   useWakeLock(phase === "recording");
+
+  // Asked by voice: the language is already known, so go straight to the instructions.
+  useEffect(() => {
+    if (initialLang) void speak(LINES[initialLang].recordIntro, initialLang);
+  }, []);
 
   // Log a GPS fix against the recording clock, so words and places line up.
   useEffect(() => {
@@ -94,7 +103,7 @@ export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: str
   });
 
   function onLevel(l: number) {
-    setLevel(l);
+    setLevels((v) => [...v.slice(-47), l]);
     const m = mic.current;
     if (!m) return;
     const now = m.elapsed();
@@ -103,7 +112,10 @@ export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: str
       // A new utterance after a pause: drop a pin where it was said.
       if (now - quietSince.current > 1.2 && quietSince.current > 0) {
         const last = trailRef.current[trailRef.current.length - 1];
-        if (last) setPins((p) => [...p, { lat: last.lat, lng: last.lng }]);
+        if (last) {
+          setPins((p) => [...p, { lat: last.lat, lng: last.lng }]);
+          buzz(25);
+        }
       }
       quietSince.current = 0;
     } else if (quietSince.current === 0) {
@@ -121,6 +133,7 @@ export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: str
       trailRef.current = geo.position ? [{ t: 0, lat: geo.position.lat, lng: geo.position.lng }] : [];
       setTrail(trailRef.current);
       setPins([]);
+      setLevels([]);
       quietSince.current = 0;
       mic.current = await openMic(onLevel);
       setPhase("recording");
@@ -149,7 +162,7 @@ export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: str
 
   if (phase === "lang") {
     return (
-      <main className="screen">
+      <main className="screen enter">
         <BackBar onBack={onBack} />
         <LanguagePicker question="Which language will you speak?" onPick={pick} />
         {pending && (
@@ -165,7 +178,7 @@ export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: str
   }
 
   return (
-    <main className="screen">
+    <main className="screen screen-map">
       <BackBar onBack={onBack} />
       <MapView
         trail={trail}
@@ -174,79 +187,73 @@ export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: str
         follow={phase === "recording"}
         label="Map of the path you're walking"
       />
-      {geo.error && <p className="note">{geo.error}</p>}
+      <div className="panel">
+        {geo.error && <p className="note">{geo.error}</p>}
 
-      {phase === "ready" && (
-        <section className="stack">
-          <p className="said" lang={lang}>
-            {LINES[lang].recordIntro}
-          </p>
-          <p className="muted">
-            {geo.position ? `Location found, accurate to about ${Math.round(geo.accuracy ?? 0)} m.` : "Finding your location…"}
-          </p>
-          <button type="button" className="btn btn-primary btn-big" onClick={() => void start()}>
-            Start walking and talking
-          </button>
-        </section>
-      )}
-
-      {phase === "recording" && (
-        <section className="stack">
-          <div className="rec">
-            <span className="rec-dot" aria-hidden="true" />
-            <span className="rec-time">{fmt(elapsed)}</span>
-            <span className="meter" aria-hidden="true">
-              <span style={{ transform: `scaleX(${Math.max(0.04, level)})` }} />
-            </span>
-          </div>
-          <p className="muted">
-            {pins.length === 0
-              ? "Say each landmark as you pass it. Pata pins it where you said it. Up to 3 minutes."
-              : `${pins.length} ${pins.length === 1 ? "place" : "places"} pinned so far.`}
-          </p>
-          <button type="button" className="btn btn-primary btn-big" onClick={() => void stop()}>
-            I'm at my gate
-          </button>
-        </section>
-      )}
-
-      {phase === "processing" && (
-        <section className="stack" aria-live="polite">
-          <p className="title">Reading your directions…</p>
-          <p className="muted">Pata is turning what you said into steps, pinned on your path.</p>
-        </section>
-      )}
-
-      {phase === "failed" && (
-        <section className="stack" aria-live="assertive">
-          <p className="said">{error}</p>
-          {pending && (
-            <button type="button" className="btn btn-primary" onClick={() => void send(pending)}>
-              Try sending again
+        {phase === "ready" && (
+          <section className="stack enter">
+            <h1 className="title">Walk to your gate, and talk</h1>
+            <p className="said" lang={lang}>
+              {LINES[lang].recordIntro}
+            </p>
+            <p className="muted">
+              {geo.position ? `Location found, accurate to about ${Math.round(geo.accuracy ?? 0)} m.` : "Finding your location…"}
+            </p>
+            <button type="button" className="btn btn-primary btn-big" onClick={() => void start()}>
+              Start walking and talking
             </button>
-          )}
-          <button type="button" className="btn" onClick={() => setPhase("ready")}>
-            Record again
-          </button>
-        </section>
-      )}
+          </section>
+        )}
 
-      {error && phase === "ready" && (
-        <p className="note" role="alert">
-          {error}
-        </p>
-      )}
+        {phase === "recording" && (
+          <section className="stack enter">
+            <div className="rec">
+              <span className="rec-dot" aria-hidden="true" />
+              <span className="rec-time">{fmt(elapsed)}</span>
+              <span className="rec-pins" key={pins.length}>
+                {pins.length} {pins.length === 1 ? "place" : "places"} pinned
+              </span>
+            </div>
+            <Wave levels={levels} bars={48} />
+            <p className="muted">
+              {pins.length === 0
+                ? "Say each landmark as you pass it. Pata pins it where you said it. Up to 3 minutes."
+                : "Keep going. Pata pins each landmark the moment you start speaking."}
+            </p>
+            <button type="button" className="btn btn-primary btn-big" onClick={() => void stop()}>
+              I'm at my gate
+            </button>
+          </section>
+        )}
+
+        {phase === "processing" && (
+          <section className="stack enter" aria-live="polite">
+            <Working />
+            <p className="title">Reading your directions…</p>
+            <p className="muted">Gemini is turning what you said into steps, and Pata is pinning each one on your path.</p>
+          </section>
+        )}
+
+        {phase === "failed" && (
+          <section className="stack enter" aria-live="assertive">
+            <p className="said">{error}</p>
+            {pending && (
+              <button type="button" className="btn btn-primary" onClick={() => void send(pending)}>
+                Try sending again
+              </button>
+            )}
+            <button type="button" className="btn" onClick={() => setPhase("ready")}>
+              Record again
+            </button>
+          </section>
+        )}
+
+        {error && phase === "ready" && (
+          <p className="note" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
     </main>
-  );
-}
-
-export function BackBar({ onBack, extra }: { onBack: () => void; extra?: React.ReactNode }) {
-  return (
-    <header className="bar">
-      <button type="button" className="link-btn" onClick={onBack}>
-        ← Pata
-      </button>
-      {extra}
-    </header>
   );
 }

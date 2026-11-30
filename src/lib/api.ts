@@ -1,4 +1,4 @@
-import type { Answer, Lang, Route, Spoken, TrailPoint } from "../../shared/schema";
+import type { Answer, Intent, Lang, Route, Spoken, TrailPoint } from "../../shared/schema";
 
 export type ApiFailure = "key" | "offline" | "failed";
 
@@ -29,6 +29,7 @@ export const api = {
     post<{ route: Route; confirmation: string; understood: boolean }>("/api/revise", body),
   translate: (body: { route: Route; language: Lang }) => post<Spoken>("/api/translate", body),
   ask: (body: { route: Route; language: Lang; step: number; audio: string; mimeType: string }) => post<Answer>("/api/ask", body),
+  intent: (body: { audio: string; mimeType: string; hasSaved: boolean }) => post<Intent>("/api/intent", body),
   health: async (): Promise<{ keySet: boolean; model: string } | null> => {
     try {
       const res = await fetch("/api/health");

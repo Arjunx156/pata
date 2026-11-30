@@ -21,7 +21,12 @@ type Line =
   | "sayAgain"
   | "arrived"
   | "skipped"
-  | "notMentioned";
+  | "notMentioned"
+  | "shareText"
+  | "scanCard"
+  | "gateLabel"
+  | "floorLabel"
+  | "bellLabel";
 
 // What Pata says aloud. Shown on screen too, so nothing depends on hearing alone.
 export const LINES: Record<Lang, Record<Line, string>> = {
@@ -37,6 +42,11 @@ export const LINES: Record<Lang, Record<Line, string>> = {
     arrived: "നിങ്ങൾ എത്തി.",
     skipped: "ഒരു സ്റ്റെപ്പ് കടന്നു.",
     notMentioned: "അത് അവർ പറഞ്ഞിട്ടില്ല.",
+    shareText: "എന്റെ വീട്ടിലേക്കുള്ള വഴി. ഓരോ തിരിവിലും നിങ്ങളുടെ ഭാഷയിൽ പറഞ്ഞുതരും:",
+    scanCard: "ഈ വീട്ടിലേക്കുള്ള വഴി കേൾക്കാൻ സ്കാൻ ചെയ്യൂ",
+    gateLabel: "ഗേറ്റ്",
+    floorLabel: "നില",
+    bellLabel: "ബെൽ",
   },
   hi: {
     chosen: "ठीक है, मैं हिंदी में बोलूँगा।",
@@ -50,6 +60,11 @@ export const LINES: Record<Lang, Record<Line, string>> = {
     arrived: "आप पहुँच गए।",
     skipped: "एक स्टेप आगे बढ़ गए।",
     notMentioned: "उन्होंने यह नहीं बताया।",
+    shareText: "मेरे घर का रास्ता। हर मोड़ पर आपकी भाषा में बोलकर बताएगा:",
+    scanCard: "इस घर का रास्ता सुनने के लिए स्कैन करें",
+    gateLabel: "गेट",
+    floorLabel: "मंज़िल",
+    bellLabel: "घंटी",
   },
   ta: {
     chosen: "சரி, நான் தமிழில் பேசுகிறேன்.",
@@ -63,6 +78,11 @@ export const LINES: Record<Lang, Record<Line, string>> = {
     arrived: "நீங்கள் வந்துவிட்டீர்கள்.",
     skipped: "ஒரு ஸ்டெப் தாண்டினோம்.",
     notMentioned: "அதை அவர்கள் சொல்லவில்லை.",
+    shareText: "என் வீட்டுக்கு வழி. ஒவ்வொரு திருப்பத்திலும் உங்கள் மொழியில் சொல்லும்:",
+    scanCard: "இந்த வீட்டுக்கு வழி கேட்க ஸ்கேன் செய்யுங்கள்",
+    gateLabel: "கேட்",
+    floorLabel: "மாடி",
+    bellLabel: "பெல்",
   },
   kn: {
     chosen: "ಸರಿ, ನಾನು ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡುತ್ತೇನೆ.",
@@ -76,6 +96,11 @@ export const LINES: Record<Lang, Record<Line, string>> = {
     arrived: "ನೀವು ತಲುಪಿದ್ದೀರಿ.",
     skipped: "ಒಂದು ಹೆಜ್ಜೆ ಮುಂದೆ ಹೋದೆವು.",
     notMentioned: "ಅದನ್ನು ಅವರು ಹೇಳಿಲ್ಲ.",
+    shareText: "ನನ್ನ ಮನೆಗೆ ದಾರಿ. ಪ್ರತಿ ತಿರುವಿನಲ್ಲೂ ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಹೇಳುತ್ತದೆ:",
+    scanCard: "ಈ ಮನೆಯ ದಾರಿ ಕೇಳಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
+    gateLabel: "ಗೇಟ್",
+    floorLabel: "ಮಹಡಿ",
+    bellLabel: "ಬೆಲ್",
   },
   en: {
     chosen: "Okay, I'll speak English.",
@@ -89,5 +114,19 @@ export const LINES: Record<Lang, Record<Line, string>> = {
     arrived: "You have arrived.",
     skipped: "Skipped ahead a step.",
     notMentioned: "They didn't mention that.",
+    shareText: "Directions to my home, spoken at every turn in your language:",
+    scanCard: "Scan to hear the way to this home",
+    gateLabel: "Gate",
+    floorLabel: "Floor",
+    bellLabel: "Bell",
   },
 };
+
+// The phone's own Indian language, if it is one Pata speaks: a good first guess for a rider.
+export function phoneLang(): Lang | null {
+  for (const tag of navigator.languages ?? [navigator.language]) {
+    const code = tag.slice(0, 2).toLowerCase();
+    if (code === "ml" || code === "hi" || code === "ta" || code === "kn") return code;
+  }
+  return null;
+}

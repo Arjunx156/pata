@@ -98,6 +98,20 @@ export const Answer = z.object({
 });
 export type Answer = z.infer<typeof Answer>;
 
+// The voice front door: what someone wants, and the language they asked in.
+export const Intent = z.object({
+  action: z.enum(["record", "follow", "open_mine", "explain", "unclear"]),
+  language: Lang.describe("The language the person spoke. For code-mixed speech, the Indian language in it."),
+  reply: z.string().describe("One or two short spoken sentences in that language and its script."),
+});
+export type Intent = z.infer<typeof Intent>;
+
+export const IntentRequest = z.object({
+  audio: z.string().min(1),
+  mimeType: z.string(),
+  hasSaved: z.boolean(),
+});
+
 export const RouteRequest = z.object({
   audio: z.string().min(1),
   mimeType: z.string(),

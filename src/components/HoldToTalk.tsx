@@ -8,11 +8,11 @@ type Props = {
   busy: boolean;
   onClip: (clip: Clip) => void;
   onMicError: (kind: MicError["kind"]) => void;
-  tall?: boolean;
+  variant?: "bar" | "tall" | "pill";
 };
 
 // Push-to-talk: works in traffic noise because Pata only listens while the button is held.
-export function HoldToTalk({ label, busyLabel, busy, onClip, onMicError, tall }: Props) {
+export function HoldToTalk({ label, busyLabel, busy, onClip, onMicError, variant = "bar" }: Props) {
   const [listening, setListening] = useState(false);
   const [level, setLevel] = useState(0);
   const [hint, setHint] = useState("");
@@ -52,11 +52,12 @@ export function HoldToTalk({ label, busyLabel, busy, onClip, onMicError, tall }:
   }
 
   const text = busy ? busyLabel : listening ? "Listening… let go when done" : label;
+  const state = busy ? "is-busy" : listening ? "is-listening" : "";
   return (
-    <div className={`talk ${tall ? "talk-tall" : ""}`}>
+    <div className={`talk talk-${variant}`}>
       <button
         type="button"
-        className={`talk-btn ${listening ? "is-listening" : ""}`}
+        className={`talk-btn ${state}`}
         style={{ "--level": level } as React.CSSProperties}
         disabled={busy}
         aria-busy={busy}
@@ -77,9 +78,14 @@ export function HoldToTalk({ label, busyLabel, busy, onClip, onMicError, tall }:
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <span className="talk-ring" aria-hidden="true" />
-        <MicGlyph />
-        <span>{text}</span>
+        <span className="talk-mic" aria-hidden="true">
+          <span className="talk-ripple" />
+          <span className="talk-ripple" />
+          <MicGlyph />
+        </span>
+        <span className="talk-text" key={text}>
+          {text}
+        </span>
       </button>
       <p className="talk-hint" aria-live="polite">
         {hint}
@@ -90,7 +96,7 @@ export function HoldToTalk({ label, busyLabel, busy, onClip, onMicError, tall }:
 
 function MicGlyph() {
   return (
-    <svg className="talk-glyph" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+    <svg className="talk-glyph" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
       <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
       <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
     </svg>

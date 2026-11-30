@@ -1,6 +1,6 @@
 // The Docker entry point: serves the built app and the same handlers Vercel runs from /api.
 import { join, normalize } from "node:path";
-import { handleAsk, handleHealth, handleRevise, handleRoute, handleTranslate } from "./handlers.js";
+import { handleAsk, handleHealth, handleIntent, handleRevise, handleRoute, handleTranslate } from "./handlers.js";
 
 const DIST = join(import.meta.dir, "..", "dist");
 const port = Number(process.env.PORT) || 8080;
@@ -10,6 +10,7 @@ const api: Record<string, (req: Request) => Promise<Response>> = {
   "/api/revise": handleRevise,
   "/api/translate": handleTranslate,
   "/api/ask": handleAsk,
+  "/api/intent": handleIntent,
   "/api/health": handleHealth,
 };
 

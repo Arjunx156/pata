@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { setSlowVoice, speechState } from "./speech";
 
 type Geo = { position: { lat: number; lng: number } | null; accuracy: number | null; error: string };
 
@@ -51,4 +52,20 @@ export function useWakeLock(active: boolean) {
       void lock?.release();
     };
   }, [active]);
+}
+
+export function useSpeaking() {
+  return useSyncExternalStore(speechState.subscribe, speechState.speaking);
+}
+
+export function useSlowVoice() {
+  const slow = useSyncExternalStore(speechState.subscribe, speechState.slow);
+  return [slow, setSlowVoice] as const;
+}
+
+export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// A short buzz at each turn, for riders who keep the phone in a pocket.
+export function buzz(pattern: number | number[]) {
+  if ("vibrate" in navigator) navigator.vibrate(pattern);
 }

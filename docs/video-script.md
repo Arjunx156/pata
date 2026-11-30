@@ -10,13 +10,15 @@ On screen: the home page.
 
 Say: "In India we give directions to our homes by speaking them. Past the Milma booth, the lane after the temple, blue gate. So every rider stops and calls, often more than once. Poor addressing costs India an estimated ten to fourteen billion dollars a year. This is Pata."
 
+Let the road sign on the home page cycle through two languages while you speak.
+
 ## 0:15 to 1:20, the household records once
 
-1. Tap "Record the way to my home". Tap മലയാളം. Pata says the instruction in Malayalam.
+1. Hold "Hold and say what you need" and say "എന്റെ വീട്ടിലേക്കുള്ള വഴി റെക്കോർഡ് ചെയ്യണം" (I want to record the way to my home). Pata answers in Malayalam and opens the recorder, already in Malayalam, and says the instruction.
 2. Tap "Start walking and talking". Walk past three landmarks, saying each one in Malayalam as you reach it, for example "ബസ് സ്റ്റോപ്പിൽ നിന്ന് നേരെ വാ… മിൽമ ബൂത്ത് കഴിഞ്ഞാൽ റൈറ്റ്… നീല ഗേറ്റ്, രണ്ടാം നില, മുകളിലെ ബെൽ". Point at the pins dropping on the map.
 3. Tap "I'm at my gate". Pata reads every step back aloud.
 4. Hold the button and correct one thing: "ഗേറ്റ് നീലയല്ല, പച്ചയാണ്" (the gate is green, not blue). Pata reads the changed step back.
-5. Tap "Looks right, make my link". Tap "Share on WhatsApp" and show the message.
+5. Tap "Looks right, make my link". Show the gate card with its QR code, then tap "Share on WhatsApp" and show the message.
 
 Say (over step 5): "One walk, no typing. Pata pinned each landmark where I said it, and the whole route lives inside this link."
 

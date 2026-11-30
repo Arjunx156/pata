@@ -1,6 +1,6 @@
 // Runs each case against the real handlers and Gemini, and prints a score.
 // The audio is synthetic speech (Windows SAPI, see make-audio.ps1), so it holds no one's voice.
-import { handleAsk, handleRevise, handleRoute, handleTranslate } from "../server/handlers.ts";
+import { handleAsk, handleIntent, handleRevise, handleRoute, handleTranslate } from "../server/handlers.ts";
 import type { Route } from "../shared/schema.ts";
 
 const dir = import.meta.dir;
@@ -118,6 +118,23 @@ const cases: Case[] = [
       });
       if (r.status !== 200) return `status ${r.status}`;
       return r.body.found === false ? null : `found ${r.body.found}: "${r.body.answer}"`;
+    },
+  },
+  {
+    name: "intent: 'record the way to my home' opens the recorder, in English",
+    check: async () => {
+      const r = await call(handleIntent, { audio: await wav("intent-record.wav"), mimeType: "audio/wav", hasSaved: false });
+      if (r.status !== 200) return `status ${r.status}`;
+      const { action, language, reply } = r.body;
+      return action === "record" && language === "en" && reply ? null : `action ${action}, language ${language}`;
+    },
+  },
+  {
+    name: "intent: 'I am a delivery rider' opens the rider view",
+    check: async () => {
+      const r = await call(handleIntent, { audio: await wav("intent-rider.wav"), mimeType: "audio/wav", hasSaved: false });
+      if (r.status !== 200) return `status ${r.status}`;
+      return r.body.action === "follow" ? null : `action ${r.body.action}`;
     },
   },
 ];

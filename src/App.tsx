@@ -1,118 +1,163 @@
-import { useEffect, useState } from "react";
-import type { Route } from "../shared/schema";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { api } from "./lib/api";
+import { reducedMotion } from "./lib/hooks";
 import { loadMyRoute, routeFromHash, saveMyRoute } from "./lib/link";
 import { SAMPLE_ROUTE } from "./lib/sample";
+import type { Screen } from "./lib/screen";
 import { stopSpeaking } from "./lib/speech";
-import { Follow } from "./screens/Follow";
-import { Record } from "./screens/Record";
-import { Review } from "./screens/Review";
-import { Share } from "./screens/Share";
+import { Home } from "./screens/Home";
 
-type Screen =
-  | { name: "home" }
-  | { name: "record" }
-  | { name: "review"; route: Route; unclear: string[] }
-  | { name: "share"; route: Route }
-  | { name: "follow"; route: Route; from: "link" | "home" | "share" };
+// The home page loads first; the other screens arrive in the background before anyone needs them.
+const load = {
+  record: () => import("./screens/Record"),
+  review: () => import("./screens/Review"),
+  share: () => import("./screens/Share"),
+  follow: () => import("./screens/Follow"),
+};
+const Record = lazy(() => load.record().then((m) => ({ default: m.Record })));
+const Review = lazy(() => load.review().then((m) => ({ default: m.Review })));
+const Share = lazy(() => load.share().then((m) => ({ default: m.Share })));
+const Follow = lazy(() => load.follow().then((m) => ({ default: m.Follow })));
 
-function initial(): Screen {
+const isRouteHash = (hash: string) => hash === "#sample" || /[#&]r=/.test(hash);
+
+function fromUrl(): Screen {
+  if (location.hash === "#sample") return { name: "follow", route: SAMPLE_ROUTE, from: "link" };
   const linked = routeFromHash(location.hash);
   return linked ? { name: "follow", route: linked, from: "link" } : { name: "home" };
 }
 
+// Cross-fade between screens where the browser supports it; instant everywhere else.
+function transition(update: () => void, direction: "forward" | "back") {
+  if (!document.startViewTransition || reducedMotion()) return update();
+  document.documentElement.dataset.nav = direction;
+  document.startViewTransition(() => flushSync(update));
+}
+
 export function App() {
-  const [screen, setScreen] = useState<Screen>(initial);
+  const [screen, setScreen] = useState<Screen>(fromUrl);
   const [keySet, setKeySet] = useState<boolean | null>(null);
+  const stack = useRef<Screen[]>([screen]);
+  const at = useRef(0);
   const mine = loadMyRoute();
 
   useEffect(() => {
+    history.replaceState({ pata: 0 }, "");
     void api.health().then((h) => setKeySet(h?.keySet ?? false));
-    const onHash = () => setScreen(initial());
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+
+    // The phone's back button walks back through Pata's screens instead of leaving the site.
+    const onPop = (e: PopStateEvent) => {
+      const i = e.state?.pata;
+      if (typeof i === "number" && stack.current[i]) {
+        stopSpeaking();
+        const direction = i < at.current ? "back" : "forward";
+        at.current = i;
+        transition(() => setScreen(stack.current[i]), direction);
+      } else if (isRouteHash(location.hash)) {
+        // A new Pata link opened in this tab.
+        stopSpeaking();
+        const next = fromUrl();
+        at.current += 1;
+        stack.current = [...stack.current.slice(0, at.current), next];
+        history.replaceState({ pata: at.current }, "");
+        transition(() => setScreen(next), "forward");
+      }
+    };
+    window.addEventListener("popstate", onPop);
+
+    const warm = () => {
+      for (const l of Object.values(load)) void l();
+    };
+    const idle = typeof requestIdleCallback === "function" ? requestIdleCallback(warm) : window.setTimeout(warm, 1500);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (typeof cancelIdleCallback === "function") cancelIdleCallback(idle);
+      else clearTimeout(idle);
+    };
   }, []);
 
-  function go(next: Screen) {
+  async function go(next: Screen) {
     stopSpeaking();
-    if (next.name === "home" && location.hash) history.replaceState(null, "", location.pathname);
-    setScreen(next);
-    window.scrollTo(0, 0);
+    if (next.name !== "home") await load[next.name]().catch(() => {});
+    at.current += 1;
+    stack.current = [...stack.current.slice(0, at.current), next];
+    history.pushState({ pata: at.current }, "", location.pathname);
+    transition(
+      () => {
+        setScreen(next);
+        window.scrollTo(0, 0);
+      },
+      next.name === "home" ? "back" : "forward",
+    );
   }
 
-  const home = () => go({ name: "home" });
+  // Update the current screen in place, without a new history entry.
+  function replace(next: Screen) {
+    stack.current[at.current] = next;
+    setScreen(next);
+  }
 
+  const home = () => void go({ name: "home" });
+
+  let view: React.ReactNode;
   switch (screen.name) {
     case "record":
-      return <Record onBack={home} onDone={(route, unclear) => go({ name: "review", route, unclear })} />;
+      view = (
+        <Record
+          initialLang={screen.lang}
+          onBack={home}
+          onDone={(route, unclear) => void go({ name: "review", route, unclear })}
+        />
+      );
+      break;
     case "review":
-      return (
+      view = (
         <Review
           route={screen.route}
           unclear={screen.unclear}
           onBack={home}
-          onChange={(route) => setScreen({ ...screen, route, unclear: [] })}
+          onChange={(route) => replace({ ...screen, route, unclear: [] })}
           onConfirm={() => {
             saveMyRoute(screen.route);
-            go({ name: "share", route: screen.route });
+            void go({ name: "share", route: screen.route });
           }}
         />
       );
+      break;
     case "share":
-      return (
+      view = (
         <Share
           route={screen.route}
           onBack={home}
-          onEdit={() => go({ name: "review", route: screen.route, unclear: [] })}
-          onPreview={() => go({ name: "follow", route: screen.route, from: "share" })}
+          onEdit={() => void go({ name: "review", route: screen.route, unclear: [] })}
+          onPreview={() => void go({ name: "follow", route: screen.route, from: "share" })}
         />
       );
+      break;
     case "follow":
-      return (
+      view = (
         <Follow
           key={screen.route.created_at}
           route={screen.route}
-          onBack={() => (screen.from === "share" ? go({ name: "share", route: screen.route }) : home())}
+          initialLang={screen.lang}
+          onBack={() => (screen.from === "share" ? void go({ name: "share", route: screen.route }) : home())}
         />
       );
+      break;
     default:
-      return (
-        <main className="screen home">
-          <header className="brand">
-            <p className="wordmark">Pata</p>
-            <p className="muted" lang="hi">
-              पता · address
-            </p>
-          </header>
-          <section className="stack">
-            <h1 className="display">Say the way to your home once. Every rider hears it in their own language.</h1>
-            <p className="lede">
-              Walk from the main road to your gate, describing the way aloud in Malayalam, Hindi, Tamil, Kannada or English. Pata
-              pins each landmark where you said it and gives you one link. Whoever opens it hears each turn as they reach it, and
-              can ask “which gate?” out loud.
-            </p>
-            <button type="button" className="btn btn-primary btn-big" onClick={() => go({ name: "record" })}>
-              Record the way to my home
-            </button>
-            {mine && (
-              <button type="button" className="btn" onClick={() => go({ name: "share", route: mine })}>
-                Open my saved route
-              </button>
-            )}
-            <button type="button" className="btn" onClick={() => go({ name: "follow", route: SAMPLE_ROUTE, from: "home" })}>
-              Follow a sample route as a rider
-            </button>
-            {keySet === false && (
-              <p className="note">
-                This server has no Gemini key, so recording and voice questions are off. The sample route works fully. To turn the
-                rest on, set GEMINI_API_KEY in .env and restart.
-              </p>
-            )}
-          </section>
-          <footer className="foot muted">
-            Engineered by Arjun Krishnan for India Runs on Voice, 2026. Map data © OpenStreetMap contributors.
-          </footer>
-        </main>
-      );
+      view = <Home keySet={keySet} mine={mine} go={(s) => void go(s)} />;
   }
+
+  return (
+    <Suspense
+      fallback={
+        <main className="screen">
+          <p className="muted">Opening…</p>
+        </main>
+      }
+    >
+      {view}
+    </Suspense>
+  );
 }

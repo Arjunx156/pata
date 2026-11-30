@@ -5,6 +5,8 @@ import {
   Answer,
   AskRequest,
   ExtractedRoute,
+  Intent,
+  IntentRequest,
   ReviseRequest,
   Revision,
   type Route,
@@ -14,7 +16,7 @@ import {
 } from "../shared/schema.js";
 import { config } from "./config.js";
 import { generate, KeyMissing } from "./gemini.js";
-import { ASK, EXTRACT, langName, REVISE, TRANSLATE } from "./prompts.js";
+import { ASK, EXTRACT, INTENT, langName, REVISE, TRANSLATE } from "./prompts.js";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -142,6 +144,19 @@ export const handleAsk = wrap(AskRequest, async ({ route, language, step, audio,
     schema: Answer,
     parts: [
       { text: `The rider is on step ${step}. The household's own words:\n${householdWords(route)}` },
+      audioPart(audio, mimeType),
+    ],
+  }),
+);
+
+export const handleIntent = wrap(IntentRequest, async ({ audio, mimeType, hasSaved }) =>
+  generate({
+    label: "intent",
+    tier: "fast",
+    system: INTENT,
+    schema: Intent,
+    parts: [
+      { text: hasSaved ? "This phone has a saved route." : "This phone has no saved route yet." },
       audioPart(audio, mimeType),
     ],
   }),
