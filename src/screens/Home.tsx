@@ -1,14 +1,10 @@
 import QRCode from "qrcode";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Intent, Lang, Route } from "../../shared/schema";
 import { Logo } from "../components/Brand";
-import { City } from "../components/City";
-import { GateCard } from "../components/GateCard";
 import { HoldToTalk } from "../components/HoldToTalk";
-import { RouteArt } from "../components/RouteArt";
 import { ApiError, api } from "../lib/api";
 import { reducedMotion } from "../lib/hooks";
-import { LINES } from "../lib/langs";
 import type { Clip } from "../lib/mic";
 import { SAMPLE_ROUTE, SAMPLE_SPOKEN } from "../lib/sample";
 import type { Go } from "../lib/screen";
@@ -24,30 +20,30 @@ const TRY: { lang: Lang; text: string }[] = [
   { lang: "en", text: "Show me my saved link" },
 ];
 
-const CHAPTERS = [
+const STEPS = [
   {
     who: "Household",
     title: "Walk it once, out loud",
-    body: "Start on the main road and walk to your gate, saying each landmark as you pass it, in the language you think in. Pata drops a pin the moment you speak, so every word lands where you said it.",
+    body: "Start on the main road and walk to your gate, saying each landmark as you pass it, in the language you think in. Every word is pinned where you said it.",
   },
   {
     who: "Household",
     title: "Fix it by voice",
-    body: "Pata reads the whole way back to you. Hold the button and say “No, the gate is green.” It changes that one step and reads it back to check.",
+    body: "Pata reads the whole way back. Hold the button and say “No, the gate is green.” It changes that one step and reads it back to check.",
   },
   {
     who: "Household",
     title: "Share one link",
-    body: "Send it on WhatsApp, or print a card for the gate. The route lives inside the link itself, so Pata keeps no record of where you live.",
+    body: "Send it on WhatsApp, or print a card for the gate. The route lives inside the link, so Pata keeps no record of where you live.",
   },
   {
     who: "Rider",
-    title: "Hear it in your language",
-    body: "The rider picks Hindi, or any of five languages. Each turn plays as they reach its landmark. They hold the screen, ask “which gate?”, and hear the household's own answer.",
+    title: "Hear it in their language",
+    body: "Each turn plays as the rider reaches its landmark. They hold the screen, ask “which gate?”, and hear the household's own answer.",
   },
 ];
 
-const TRAITS = [
+const DETAILS = [
   ["Push to talk", "Pata listens only while you hold the button, so traffic and pressure cookers stay out of it."],
   [
     "Turns play by themselves",
@@ -55,103 +51,27 @@ const TRAITS = [
   ],
   [
     "Answers from their words only",
-    "Ask “is there a dog?” and Pata answers from what the household said, or tells you they didn't mention it.",
+    "Ask “is there a dog?” and Pata answers from what the household said, or says they didn't mention it.",
   ],
   [
     "Made for weak signal",
-    "Once opened, the app keeps working offline, and a walk recorded without signal waits on the phone until it can send.",
+    "Once opened, the app works offline, and a walk recorded without signal waits on the phone until it can send.",
   ],
-  ["Nothing to leak", "The route lives inside the link. Pata's server keeps no recordings and no home locations."],
+  ["Nothing to leak", "The route lives inside the link. The server keeps no recordings and no home locations."],
   [
     "A slower voice, big captions",
     "A slower voice for elderly parents and noisy roads, and every line Pata says is on screen too.",
   ],
 ] as const;
 
-// "Home", in each language Pata speaks: the one word every set of directions ends on.
-const HOME_WORDS = [
-  { lang: "en", text: "home" },
-  { lang: "hi", text: "घर" },
-  { lang: "ml", text: "വീട്" },
-  { lang: "ta", text: "வீடு" },
-  { lang: "kn", text: "ಮನೆ" },
+// The page reads as one walk: each section is a stop, and the last one is the gate.
+const STOPS = [
+  { id: "top", label: "Main road" },
+  { id: "how", label: "How it works" },
+  { id: "why", label: "Why" },
+  { id: "details", label: "Details" },
+  { id: "gate", label: "Your gate" },
 ];
-
-const WAYS = [
-  { lang: "ml", text: "വീട്ടിലേക്കുള്ള വഴി" },
-  { lang: "hi", text: "घर का रास्ता" },
-  { lang: "ta", text: "வீட்டுக்கு வழி" },
-  { lang: "kn", text: "ಮನೆಯ ದಾರಿ" },
-  { lang: "en", text: "the way home" },
-];
-
-function Kinetic() {
-  const [at, setAt] = useState(0);
-  const box = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (reducedMotion()) return;
-    const id = setInterval(() => setAt((v) => (v + 1) % HOME_WORDS.length), 2400);
-    return () => clearInterval(id);
-  }, []);
-  // The box takes the width of the word showing, so "once." always sits right after it.
-  useEffect(() => {
-    const fit = () => {
-      const el = box.current;
-      const word = el?.children[at] as HTMLElement | undefined;
-      if (el && word) el.style.width = `${word.offsetWidth}px`;
-    };
-    fit();
-    void document.fonts.ready.then(fit);
-  }, [at]);
-  return (
-    <span className="kin" aria-hidden="true" ref={box}>
-      {HOME_WORDS.map((w, i) => (
-        <span key={w.lang} lang={w.lang} className={i === at ? "is-on" : ""}>
-          {w.text}
-        </span>
-      ))}
-      <i key={at} />
-    </span>
-  );
-}
-
-// Counts up once, the first time the number scrolls into view.
-function Count({ to }: { to: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [value, setValue] = useState(() => (reducedMotion() ? to : 0));
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || reducedMotion()) return;
-    let raf = 0;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        io.disconnect();
-        const t0 = performance.now();
-        const tick = (t: number) => {
-          const k = Math.min(1, (t - t0) / 1500);
-          setValue(Math.round(to * (1 - (1 - k) ** 3)));
-          if (k < 1) raf = requestAnimationFrame(tick);
-        };
-        raf = requestAnimationFrame(tick);
-      },
-      { threshold: 0.5 },
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [to]);
-  return <span ref={ref}>{value}</span>;
-}
-
-// A soft light that follows the pointer across a dark section.
-function spot(e: React.PointerEvent<HTMLElement>) {
-  const r = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`);
-  e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`);
-}
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -159,20 +79,19 @@ function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
 }
 
+function jump(id: string) {
+  return (e: React.MouseEvent) => {
+    e.preventDefault();
+    scrollToId(id);
+  };
+}
+
 export function Home({ keySet, mine, go }: Props) {
   const [scrolled, setScrolled] = useState(false);
-  const [onDark, setOnDark] = useState(false);
   const [qr, setQr] = useState("");
-  const chapters = useRef<(HTMLLIElement | null)[]>([]);
-  const [active, setActive] = useState(0);
 
   useEffect(() => {
-    // The glass nav turns dark while it floats over the dark section, so it never reads as muddy grey.
-    const onScroll = () => {
-      setScrolled(window.scrollY > 8);
-      const darks = [...document.querySelectorAll("[data-dark]")].map((el) => el.getBoundingClientRect());
-      setOnDark(darks.some((r) => r.top <= 36 && r.bottom >= 36));
-    };
+    const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -180,43 +99,27 @@ export function Home({ keySet, mine, go }: Props) {
 
   useEffect(() => {
     QRCode.toDataURL(`${location.origin}/#sample`, {
-      margin: 1,
+      margin: 0,
       width: 360,
       errorCorrectionLevel: "M",
-      color: { dark: "#111418", light: "#ffffff" },
+      color: { dark: "#0f0f0f", light: "#ffffff" },
     })
       .then(setQr)
       .catch(() => setQr(""));
   }, []);
 
-  // The chapter crossing the middle of the screen drives the phone beside it.
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.i));
-      },
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
-    for (const el of chapters.current) if (el) io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
   const record = () => go({ name: "record" });
   const sample = () => go({ name: "follow", route: SAMPLE_ROUTE, from: "home" });
-  const jump = (id: string) => (e: React.MouseEvent) => {
-    e.preventDefault();
-    scrollToId(id);
-  };
 
   return (
     <div className="home">
-      <header className={["nav", scrolled ? "is-scrolled" : "", onDark ? "on-dark" : ""].join(" ")}>
-        <div className="nav-in">
+      <header className={scrolled ? "nav is-scrolled" : "nav"}>
+        <div className="wrap nav-in">
           <a className="nav-brand" href="/" onClick={jump("top")}>
-            <Logo />
+            <Logo size={24} />
             <span className="brandmark">Pata</span>
             <span className="nav-gloss" lang="hi">
-              पता · address
+              पता, address
             </span>
           </a>
           <nav className="nav-links" aria-label="Sections">
@@ -224,7 +127,7 @@ export function Home({ keySet, mine, go }: Props) {
               How it works
             </a>
             <a href="#why" onClick={jump("why")}>
-              Why it matters
+              Why
             </a>
             <a href="https://github.com/Arjunx156/pata" target="_blank" rel="noreferrer">
               Code
@@ -236,173 +139,133 @@ export function Home({ keySet, mine, go }: Props) {
         </div>
       </header>
 
+      <Walk />
+
       <main>
-        <section className="hero" id="top" data-dark onPointerMove={spot}>
-          <div className="hero-copy">
-            <h1 className="hero-title" aria-label="Say the way to your home once.">
-              <span>Say the way to</span>{" "}
-              <span>
-                your <Kinetic /> once.
-              </span>
-            </h1>
-            <p className="hero-lede">
-              Every rider hears it in their own language, turn by turn, and can ask “which gate?” out loud. No typing, no app to
-              install, no calls.
-            </p>
-            <div className="hero-actions">
-              <button type="button" className="btn btn-primary btn-big" onClick={record}>
-                Record the way to my home
-              </button>
-              <button type="button" className="btn btn-big" onClick={sample}>
-                Follow a sample route
-              </button>
-            </div>
-            {mine && (
-              <button type="button" className="text-btn" onClick={() => go({ name: "share", route: mine })}>
-                Open my saved route
-              </button>
-            )}
-            {keySet === false ? (
-              <p className="note">
-                This server has no Gemini key, so recording and voice questions are off. The sample route works fully. To turn the
-                rest on, set GEMINI_API_KEY in .env and restart.
+        <section className="wrap hero" id="top" aria-labelledby="hero-title">
+          <h1 className="hero-title" id="hero-title">
+            Say the way to your home once.
+          </h1>
+          <div className="hero-grid">
+            <div className="hero-copy">
+              <p className="hero-lede">
+                Pata turns a household's spoken directions into a link. Every rider hears them in their own language, turn by
+                turn, and can ask “which gate?” out loud. No typing, no app to install, no calls.
               </p>
-            ) : (
-              <TellPata mine={mine} go={go} />
-            )}
-          </div>
-          <div className="hero-art">
-            <City />
+              <div className="hero-actions">
+                <button type="button" className="btn btn-primary btn-big" onClick={record}>
+                  Record the way to my home
+                </button>
+                <button type="button" className="btn btn-big" onClick={sample}>
+                  Follow a sample route
+                </button>
+              </div>
+              {mine && (
+                <button type="button" className="text-btn" onClick={() => go({ name: "share", route: mine })}>
+                  Open my saved route
+                </button>
+              )}
+              {keySet === false ? (
+                <p className="note">
+                  This server has no Gemini key, so recording and voice questions are off. The sample route works fully. To turn
+                  the rest on, set GEMINI_API_KEY in .env and restart.
+                </p>
+              ) : (
+                <TellPata mine={mine} go={go} />
+              )}
+            </div>
+            <Sheet />
           </div>
         </section>
 
-        <div className="marquee" aria-hidden="true">
-          <div className="marquee-track">
-            {[0, 1].map((k) => (
-              <div className="marquee-set" key={k}>
-                {WAYS.map((w) => (
-                  <span key={w.lang} lang={w.lang}>
-                    {w.text}
-                    <i />
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <section className="story" id="how" aria-labelledby="how-title">
-          <div className="section-head">
+        <section className="wrap band" id="how" aria-labelledby="how-title">
+          <div className="band-head">
             <h2 className="h2" id="how-title">
               Two people, two languages, no typing.
             </h2>
-            <p className="section-lede">
-              The household speaks the way once, in theirs. The rider hears it in their own. Here is the whole journey.
+            <p className="band-lede">
+              The household speaks the way once, in theirs. The rider hears it in their own. This is the whole journey.
             </p>
           </div>
-          <div className="story-grid">
-            <ol className="chapters" style={{ "--progress": (active + 1) / CHAPTERS.length } as React.CSSProperties}>
-              {CHAPTERS.map((c, i) => (
-                <li
-                  key={c.title}
-                  ref={(el) => {
-                    chapters.current[i] = el;
-                  }}
-                  data-i={i}
-                  className={i === active ? "chapter is-active" : "chapter"}
-                >
-                  <p className="chapter-who">
-                    {i + 1} · {c.who}
-                  </p>
-                  <h3 className="h3">{c.title}</h3>
-                  <p className="chapter-body">{c.body}</p>
-                  <div className="chapter-phone">
-                    <Phone scenes={[i]} active={i === active ? i : -1} qr={qr} />
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <div className="story-stage">
-              <Phone scenes={[0, 1, 2, 3]} active={active} qr={qr} />
-            </div>
-          </div>
+          <ol className="steps-row">
+            {STEPS.map((s, i) => (
+              <li key={s.title}>
+                <p className="kicker">
+                  <span>{i + 1}</span>
+                  {s.who}
+                </p>
+                <h3 className="h3">{s.title}</h3>
+                <p>{s.body}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
-        <section className="why" id="why" aria-labelledby="why-title" data-dark onPointerMove={spot}>
-          <div className="section-head">
+        <section className="wrap band" id="why" aria-labelledby="why-title">
+          <div className="band-head">
             <h2 className="h2" id="why-title">
               Every home in India is explained out loud, again and again.
             </h2>
-            <p className="section-lede">
+            <p className="band-lede">
               An elderly parent gives directions on the phone to a rider on a moving bike, new to the city, who may not share
               their language. The call takes three tries. Then the next rider calls.
             </p>
           </div>
-          <dl className="stats">
-            <div className="stat">
-              <dt>
-                <span aria-hidden="true">
-                  $<Count to={10} />–<Count to={14} /> bn
-                </span>
-                <span className="sr-only">$10–14 bn</span>
-              </dt>
+          <dl className="figures">
+            <div>
+              <dt>$10–14 bn</dt>
               <dd>
                 lost in India every year to poor addressing, about half a percent of GDP.
-                <span className="stat-src">Delhivery and MIT</span>
+                <cite>Delhivery and MIT</cite>
               </dd>
             </div>
-            <div className="stat">
+            <div>
               <dt>1 crore</dt>
               <dd>
                 gig workers in 2024-25 whose work is finding homes, heading for 2.35 crore by 2029-30.
-                <span className="stat-src">NITI Aayog</span>
+                <cite>NITI Aayog</cite>
               </dd>
             </div>
-            <div className="stat">
-              <dt>
-                <span aria-hidden="true">
-                  <Count to={30} />%
-                </span>
-                <span className="sr-only">30%</span>
-              </dt>
+            <div>
+              <dt>30%</dt>
               <dd>
                 of delivery cost in India is the last mile, against 10 to 12% where addresses are structured.
-                <span className="stat-src">Industry estimates</span>
+                <cite>Industry estimates</cite>
               </dd>
             </div>
           </dl>
         </section>
 
-        <section className="street" aria-labelledby="street-title">
-          <div className="section-head">
-            <h2 className="h2" id="street-title">
+        <section className="wrap band" id="details" aria-labelledby="details-title">
+          <div className="band-head">
+            <h2 className="h2" id="details-title">
               Built for the lane, not the lab.
             </h2>
           </div>
-          <div className="traits">
-            {TRAITS.map(([title, body]) => (
-              <div className="trait" key={title}>
-                <h3 className="trait-title">{title}</h3>
-                <p>{body}</p>
+          <dl className="details">
+            {DETAILS.map(([title, body]) => (
+              <div key={title}>
+                <dt>{title}</dt>
+                <dd>{body}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </section>
 
-        <section className="cta" aria-labelledby="cta-title">
-          <div className="cta-in">
-            <div className="cta-copy">
-              <h2 className="cta-title" id="cta-title">
+        <section className="gate" id="gate" aria-labelledby="gate-title">
+          <div className="wrap gate-in">
+            <div className="gate-copy">
+              <h2 className="gate-title" id="gate-title">
                 Hear it in your language.
               </h2>
-              <p className="cta-langs">
+              <p className="gate-langs">
                 <span lang="ml">മലയാളം</span>
                 <span lang="hi">हिन्दी</span>
                 <span lang="ta">தமிழ்</span>
                 <span lang="kn">ಕನ್ನಡ</span>
                 <span>English</span>
               </p>
-              <div className="cta-actions">
+              <div className="gate-actions">
                 <button type="button" className="btn btn-invert btn-big" onClick={record}>
                   Record the way to my home
                 </button>
@@ -412,8 +275,8 @@ export function Home({ keySet, mine, go }: Props) {
               </div>
             </div>
             {qr && (
-              <figure className="cta-qr">
-                <img src={qr} alt="QR code that opens the sample route" width={168} height={168} />
+              <figure className="gate-qr">
+                <img src={qr} alt="QR code that opens the sample route" width={152} height={152} />
                 <figcaption>Scan to try the sample route on your phone</figcaption>
               </figure>
             )}
@@ -421,22 +284,116 @@ export function Home({ keySet, mine, go }: Props) {
         </section>
       </main>
 
-      <footer className="footer">
-        <div className="footer-in">
-          <p className="footer-brand">
-            <Logo size={22} />
-            <span className="brandmark">Pata</span>
-          </p>
-          <p>
-            Engineered by Arjun Krishnan for India Runs on Voice, a hackathon by Scaler and Wispr Flow, 2026. Map data ©
-            OpenStreetMap contributors.
-          </p>
-          <a href="https://github.com/Arjunx156/pata" target="_blank" rel="noreferrer">
-            Source on GitHub
-          </a>
-        </div>
+      <footer className="wrap footer">
+        <p>
+          Engineered by Arjun Krishnan for India Runs on Voice, a hackathon by Scaler and Wispr Flow, 2026. Map data ©
+          OpenStreetMap contributors.
+        </p>
+        <a href="https://github.com/Arjunx156/pata" target="_blank" rel="noreferrer">
+          Source on GitHub
+        </a>
       </footer>
     </div>
+  );
+}
+
+// The sample route as a rider hears it: Hindi on top, the household's Malayalam beneath. Tap a line to hear it.
+function Sheet() {
+  const [playing, setPlaying] = useState(-1);
+  const hi = SAMPLE_SPOKEN.hi.steps;
+
+  async function play(i: number) {
+    setPlaying(i);
+    await Promise.race([speak(hi[i].say, "hi"), wait(9000)]);
+    setPlaying((v) => (v === i ? -1 : v));
+  }
+
+  return (
+    <figure className="sheet">
+      <figcaption className="sheet-head">
+        <span>A real route, as the rider hears it</span>
+        <span>Spoken in Malayalam, heard in Hindi</span>
+      </figcaption>
+      <ol>
+        {SAMPLE_ROUTE.steps.map((s, i) => (
+          <li key={s.order}>
+            <button
+              type="button"
+              className={i === playing ? "sheet-row is-playing" : "sheet-row"}
+              onClick={() => void play(i)}
+              aria-label={`Play step ${s.order} in Hindi`}
+            >
+              <span className="sheet-n">{s.order}</span>
+              <span className="sheet-text">
+                <span className="sheet-say" lang="hi">
+                  {hi[i].say}
+                </span>
+                <span className="sheet-src" lang="ml">
+                  {s.source_text}
+                </span>
+              </span>
+              <span className="sheet-play" aria-hidden="true">
+                {i === playing ? "Playing" : "Play"}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  );
+}
+
+// A line down the margin that fills as you scroll, with a stop for each section.
+function Walk() {
+  const [progress, setProgress] = useState(0);
+  const [marks, setMarks] = useState<number[]>([]);
+
+  useEffect(() => {
+    const max = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const measure = () =>
+      setMarks(
+        STOPS.map((s) => {
+          const el = document.getElementById(s.id);
+          return el ? Math.min(1, (el.getBoundingClientRect().top + window.scrollY) / max()) : 0;
+        }),
+      );
+    const onScroll = () => setProgress(Math.min(1, window.scrollY / max()));
+    measure();
+    onScroll();
+    const ro = new ResizeObserver(() => {
+      measure();
+      onScroll();
+    });
+    ro.observe(document.body);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  let here = 0;
+  marks.forEach((m, i) => {
+    if (progress >= m - 0.002) here = i;
+  });
+
+  return (
+    <nav className="walk" aria-label="Page sections" style={{ "--p": progress } as React.CSSProperties}>
+      <span className="walk-line" />
+      {STOPS.map((s, i) => (
+        <a
+          key={s.id}
+          href={`#${s.id}`}
+          onClick={jump(s.id)}
+          className={i === here ? "walk-stop is-here" : "walk-stop"}
+          style={{ "--at": marks[i] ?? 0 } as React.CSSProperties}
+          aria-current={i === here ? "location" : undefined}
+        >
+          {s.label}
+        </a>
+      ))}
+      <span className="walk-dot" />
+    </nav>
   );
 }
 
@@ -447,6 +404,7 @@ function TellPata({ mine, go }: { mine: Route | null; go: Go }) {
   const [tryAt, setTryAt] = useState(0);
 
   useEffect(() => {
+    if (reducedMotion()) return;
     const id = setInterval(() => setTryAt((v) => (v + 1) % TRY.length), 3400);
     return () => clearInterval(id);
   }, []);
@@ -487,7 +445,7 @@ function TellPata({ mine, go }: { mine: Route | null; go: Go }) {
   const example = TRY[tryAt];
   return (
     <div className="tell">
-      <p className="tell-k">Or just say it, in any of five languages</p>
+      <p className="tell-k">Or just say what you need, in any of five languages</p>
       <HoldToTalk
         variant="pill"
         label="Hold and say what you need"
@@ -507,140 +465,12 @@ function TellPata({ mine, go }: { mine: Route | null; go: Go }) {
       </p>
       {!error && !reply && (
         <p className="tell-try" aria-hidden="true">
-          Try{" "}
+          Try saying{" "}
           <span key={tryAt} lang={example.lang}>
             “{example.text}”
           </span>
         </p>
       )}
-    </div>
-  );
-}
-
-// An illustrated phone for the story. Purely visual: the chapter text beside it says the same.
-function Phone({ scenes, active, qr }: { scenes: number[]; active: number; qr: string }) {
-  return (
-    <div className="phone" aria-hidden="true">
-      <div className="phone-screen">
-        {scenes.map((n) => (
-          <div key={n} className={n === active ? "scene is-on" : "scene"}>
-            {n === 0 && <SceneWalk />}
-            {n === 1 && <SceneFix />}
-            {n === 2 && <SceneShare qr={qr} />}
-            {n === 3 && <SceneRide />}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function SceneWalk() {
-  return (
-    <>
-      <div className="ph-map">
-        <RouteArt variant="mini" upto={3} />
-      </div>
-      <div className="ph-body">
-        <div className="ph-rec">
-          <span className="rec-dot" />
-          <b>0:41</b>
-          <span className="ph-wave">
-            {Array.from({ length: 22 }, (_, i) => (
-              <i key={i} style={{ "--i": i } as React.CSSProperties} />
-            ))}
-          </span>
-        </div>
-        <p className="ph-said" lang="ml">
-          “{SAMPLE_ROUTE.steps[1].source_text}”
-        </p>
-        <p className="ph-muted">3 places pinned so far</p>
-        <div className="ph-btn">I'm at my gate</div>
-      </div>
-    </>
-  );
-}
-
-function SceneFix() {
-  return (
-    <div className="ph-body">
-      <p className="ph-title">Is this the way?</p>
-      <ol className="ph-steps">
-        {SAMPLE_ROUTE.steps.slice(3).map((s) => (
-          <li key={s.order} className={s.turn === "arrive" ? "is-changed" : ""}>
-            <span className="ph-n">{s.order}</span>
-            <span>
-              {s.turn === "arrive" ? (
-                <span className="ph-lm" lang="ml">
-                  <s>നീല ഗേറ്റ്</s> <ins>പച്ച ഗേറ്റ്</ins>
-                </span>
-              ) : (
-                <span className="ph-lm" lang="ml">
-                  {s.landmark}
-                </span>
-              )}
-              <small>{s.turn === "arrive" ? "The green gate on the left is the home." : s.instruction_en}</small>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div className="ph-heard" lang="ml">
-        “ഗേറ്റ് നീലയല്ല, പച്ചയാണ്”
-      </div>
-      <p className="ph-said" lang="ml">
-        ശരി, ഗേറ്റ് പച്ചയാക്കി. ഇപ്പോൾ ശരിയാണോ?
-      </p>
-      <div className="ph-hold">
-        <span className="ph-mic" />
-        Hold and say what to change
-      </div>
-    </div>
-  );
-}
-
-function SceneShare({ qr }: { qr: string }) {
-  return (
-    <div className="ph-body">
-      <p className="ph-title">Your link is ready</p>
-      <div className="ph-bubble">
-        <p lang="ml">{LINES.ml.shareText}</p>
-        <p className="ph-link">pata-voice.vercel.app/#r=N4IgLg…</p>
-      </div>
-      <div className="ph-card">
-        <GateCard qr={qr} compact />
-      </div>
-    </div>
-  );
-}
-
-function SceneRide() {
-  return (
-    <div className="ph-body ph-ride">
-      <div className="ph-rail">
-        {SAMPLE_ROUTE.steps.map((s) => (
-          <i key={s.order} className={s.order === 1 ? "done" : s.order === 2 ? "now" : ""} />
-        ))}
-      </div>
-      <p className="ph-step">
-        Step 2 of 6 · <span lang="hi">हिन्दी</span>
-      </p>
-      <p className="ph-big" lang="hi">
-        {SAMPLE_SPOKEN.hi.steps[1].say}
-      </p>
-      <p className="ph-words">
-        <span>In their words</span>
-        <span lang="ml">“{SAMPLE_ROUTE.steps[1].source_text}”</span>
-      </p>
-      <div className="ph-q" lang="hi">
-        कौन सा गेट है?
-      </div>
-      <div className="ph-a" lang="hi">
-        {SAMPLE_SPOKEN.hi.gate}।
-      </div>
-      <div className="ph-hold ph-hold-tall">
-        <span className="ph-mic" />
-        Hold to ask
-      </div>
     </div>
   );
 }

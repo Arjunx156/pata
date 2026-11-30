@@ -17,7 +17,7 @@ type Props = {
   draw?: boolean; // draw the route in once, for a finished route
 };
 
-const SIGN = "#0a4da2";
+const SIGN = "#0f0f0f";
 
 const stepIcon = (n: number, state: "done" | "active" | "next", delay: number | null) =>
   L.divIcon({

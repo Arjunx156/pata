@@ -9,7 +9,7 @@ Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2, everyday acce
 - Live app: https://pata-voice.vercel.app
 - Demo video: _added at submission_
 
-<img src="docs/home.png" alt="Pata's home page at night: the sample route glows through a tilted city map, with a road sign standing at each landmark in a different language">
+<img src="docs/home.png" alt="Pata's home page: the headline Say the way to your home once, beside a real route spoken in Malayalam and heard in Hindi">
 
 <img src="docs/follow.png" width="320" alt="Pata guiding a rider in Hindi along the sample route, with the household's Malayalam words beside the spoken turn">
 

@@ -10,7 +10,7 @@ On screen: the home page.
 
 Say: "In India we give directions to our homes by speaking them. Past the Milma booth, the lane after the temple, blue gate. So every rider stops and calls, often more than once. Poor addressing costs India an estimated ten to fourteen billion dollars a year. This is Pata."
 
-Let the word “home” in the headline turn into घर, വീട്, வீடு and ಮನೆ while you speak, over the night map with a sign standing at each landmark.
+Hold on the headline while you speak, then tap a line of the route beside it so it plays in Hindi.
 
 ## 0:15 to 1:20, the household records once
 

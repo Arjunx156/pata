@@ -17,7 +17,7 @@ export function Share({ route, onEdit, onPreview, onBack }: Props) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    QRCode.toDataURL(link, { errorCorrectionLevel: "L", margin: 1, width: 720, color: { dark: "#111418", light: "#ffffff" } })
+    QRCode.toDataURL(link, { errorCorrectionLevel: "L", margin: 1, width: 720, color: { dark: "#0f0f0f", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(null));
   }, [link]);

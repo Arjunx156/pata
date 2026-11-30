@@ -4,7 +4,7 @@
   "description": "Say the way to your home once. Every rider hears it in their own language.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fbfbfa",
-  "theme_color": "#0a4da2",
+  "background_color": "#ffffff",
+  "theme_color": "#0f0f0f",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
