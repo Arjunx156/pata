@@ -1,5 +1,4 @@
 ---
-
 title: Pata
 subtitle: Say the way to your home once. Every rider hears it in their own language.
 author: Arjun Krishnan
@@ -36,7 +35,7 @@ The first users are the people who find homes for a living. India had about one 
 
 The second are households in unnumbered lanes, new layouts and villages, above all the elderly parents who explain the way on the phone to strangers who may not share their language. They record once and stop answering the same call.
 
-Then come everyone else who visits a home: plumbers, electricians, guests, cab drivers and ambulances. A Pata link needs no app and no platform partnership, so it works for all of them on the first day.
+Then comes everyone else who visits a home: plumbers, electricians, guests, cab drivers and ambulances. A Pata link needs no app and no platform partnership, so it works for all of them on the first day.
 
 ## Addressable market
 
@@ -50,9 +49,9 @@ The app is one installable web app for households and riders alike, with nothing
 
 The recorder uses the browser's MediaRecorder and Geolocation APIs. Each GPS fix is logged against the recording clock. A simple loudness detector drops a provisional pin each time the person starts speaking after a pause, so they can see Pata listening on the map. Ten seconds of silence triggers a spoken nudge. If there is no signal at the end of the walk, the recording is saved on the phone and sent when signal returns.
 
-The server has five small handlers. One turns audio into a route, one applies a spoken correction, one translates the route into the rider's language, one answers a rider's spoken question, and one reports health. Every model call goes through a JSON schema, is validated with Zod, is retried once with the validation error attached, and backs off on rate limits. The model never invents coordinates: it says when each landmark was spoken, and code places it on the trail.
+The server has five small handlers. One turns audio into a route, one applies a spoken correction, one translates the route into the rider's language, one answers a rider's spoken question, and one reports health. Every model call goes through a JSON schema, is validated with Zod, and is retried once with the validation error attached. If a model is rate-limited, overloaded or slower than 20 seconds, the call moves to the next model in its tier. The model never invents coordinates: it says when each landmark was spoken, and code places it on the trail.
 
-The route itself lives in the share link, compressed into the URL fragment, which browsers never send to a server. Pata keeps no database of home locations. Only people the household sends the link to can open it.
+The route itself lives in the share link, compressed into the URL fragment, which browsers never send to a server. Recordings are processed and not stored, and Pata keeps no database of home locations. Only people the household sends the link to can open it.
 
 The same code runs two ways. Docker Compose serves the app and API from one Bun process, and it starts and shows its main screen with no keys. Vercel serves the same handlers as functions for the public demo.
 
@@ -60,17 +59,15 @@ The same code runs two ways. Docker Compose serves the app and API from one Bun 
 
 Pata depends on a small number of outside services. Each one has a cost or availability risk, and each has a planned way out.
 
-| Dependency           | What it does                                                     | Risk                                                             | Plan                                                                        |
-| -------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Google Gemini API    | Understands the recording, corrections and questions; translates | Free-tier rate limits; per-token cost at scale; model ids change | Model id in config; fall back to Sarvam AI or Bhashini for Indian languages |
-| Device speech voices | Speaks each step to the rider                                    | Desktop browsers may lack Malayalam or Kannada voices            | Server-side speech from Sarvam, Bhashini or Gemini for missing voices       |
-| OpenStreetMap tiles  | Draws the map                                                    | Public tile servers forbid heavy use                             | Paid or self-hosted tiles; the map is optional for a rider listening by ear |
-| Browser APIs         | Microphone, GPS, screen wake lock                                | A web page stops speaking when another app is on screen          | A native Android app after the pilot                                        |
-| GPS accuracy         | Places landmarks and triggers steps                              | Drift of 10 to 30 metres in narrow lanes                         | Trigger radius, step order, skip-ahead, and voice "next step"               |
+| Service              | What it does               | Risk                       | Plan                         |
+| -------------------- | -------------------------- | -------------------------- | ---------------------------- |
+| Gemini API           | Reads recordings, corrections and questions; translates | Free-tier limits; per-token cost at scale; model ids change | Ids in config; Sarvam AI or Bhashini as fallback |
+| Device voices        | Speaks each step           | Some desktop browsers lack Malayalam or Kannada | Server-side speech from Sarvam, Bhashini or Gemini |
+| Map tiles (OSM)      | Draws the map              | Public servers forbid heavy use | Paid or self-hosted tiles; riders can go by ear alone |
+| Browser APIs         | Microphone, GPS, wake lock | A page stops speaking behind another app | A native Android app after the pilot |
+| GPS                  | Places landmarks, triggers steps | 10 to 30 metres of drift in narrow lanes | Trigger radius, step order, skip-ahead, "next step" by voice |
 
 Gemini is the largest dependency. On the free tier a pilot of a few hundred households fits comfortably, because each household makes one recording and each rider makes one translation request per language. At scale, translations are cached per route and language, so the cost grows with routes, not with deliveries.
-
-Privacy is a design choice rather than a dependency. Recordings are processed and not stored. The route travels only in the household's own link. The household decides who gets it.
 
 # Go-to-market
 
@@ -89,3 +86,7 @@ The main risk is that riders live inside Swiggy, Zomato and Uber, and a web page
 Round 3 continues this idea. The next steps are a native Android app that keeps speaking while a delivery app is on screen, optional short links with expiry for households who want them, server-side voices for every language on every device, and the Kochi pilot with real riders and real numbers.
 
 Pata was designed and built by Arjun Krishnan, an AI student at Amrita Vishwa Vidyapeetham, for India Runs on Voice, a hackathon by Scaler and Wispr Flow.
+
+## Try it
+
+The app is live at https://pata-voice.vercel.app, where the sample route plays in any of the five languages. The code is at https://github.com/Arjunx156/pata, and `docker compose up` runs it on any machine, with or without a Gemini key.

@@ -140,8 +140,10 @@ export function Follow({ route, onBack }: { route: Route; onBack: () => void }) 
     if (!spoken || phaseRef.current === "arrived") return;
     phaseRef.current = "arrived";
     setPhase("arrived");
-    const text = `${LINES[voice].arrived} ${sayFor(steps.length - 1)} ${spoken.last_metres_say}`;
-    say(text);
+    // Speak everything, but caption only the arrival line: the last metres sit below it.
+    const line = `${LINES[voice].arrived} ${sayFor(steps.length - 1)}`;
+    say(`${line} ${spoken.last_metres_say}`);
+    setSaid(line);
   }
 
   function announce(i: number, skipped: boolean) {
@@ -262,8 +264,8 @@ export function Follow({ route, onBack }: { route: Route; onBack: () => void }) 
         trail={route.trail}
         steps={steps}
         position={position}
-        activeStep={following ? (upcoming?.order ?? steps.length) : undefined}
-        follow={following}
+        activeStep={phase === "arrived" ? steps.at(-1)?.order : following ? (upcoming?.order ?? steps.length) : undefined}
+        follow={following || phase === "arrived"}
         label="Map of the route with your position"
       />
       {note && <p className="note">{note}</p>}
@@ -291,13 +293,9 @@ export function Follow({ route, onBack }: { route: Route; onBack: () => void }) 
             {said}
           </p>
           {phase === "arrived" ? (
-            <div className="arrived">
-              {[spoken?.gate, spoken?.floor, spoken?.bell].filter(Boolean).map((d) => (
-                <p key={d} lang={voice}>
-                  {d}
-                </p>
-              ))}
-            </div>
+            <p className="arrived" lang={voice}>
+              {spoken?.last_metres_say}
+            </p>
           ) : (
             <p className="muted">
               {upcoming ? `Next: ${upcoming.instruction_en}` : ""}

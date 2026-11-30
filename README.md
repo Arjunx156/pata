@@ -9,7 +9,7 @@ Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2, everyday acce
 - Live app: https://pata-voice.vercel.app
 - Demo video: _added at submission_
 
-![Pata, following a route in Hindi](docs/follow.png)
+<img src="docs/follow.png" width="320" alt="Pata guiding a rider in Hindi along the sample route, with the next step 254 m away">
 
 ## Run it
 
