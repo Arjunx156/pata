@@ -5,6 +5,26 @@ author: Arjun Krishnan
 date: November 2026
 ---
 
+# At a glance
+
+Pata lets a household say the way to their home once, in their own language, and lets every delivery rider hear it turn by turn in theirs. Nobody types, and nobody makes a call. The deck, the code, the video and the live app all describe this same product.
+
+Live app: https://pata-voice.vercel.app. Demo video, three minutes: https://youtu.be/cZjhDrBCpSs. Code: https://github.com/Arjunx156/pata, which starts with `docker compose up` and shows its main screen with no keys.
+
+## Where each judging question is answered
+
+Problem and how many people it affects: chapter 2. Poor addressing costs India 10 to 14 billion dollars a year, and about one crore gig workers find homes for a living.
+
+The solution, and why it is voice-first: chapter 3. Every step is spoken, both ways, across two languages, and there is no step where anyone has to type.
+
+Addressable market: chapter 4. The paying customers are the logistics companies that carry the cost of failed deliveries.
+
+The working build and the code written for it: chapter 5. Six server handlers, schema-checked model output, and a route that lives inside the link.
+
+Third-party dependencies, with cost and availability risks: chapter 6. Gemini, device voices, map tiles, browser APIs and GPS, each with a planned way out.
+
+Go-to-market plan: chapter 7. A four-week pilot in one Kochi ward with targets set in advance, spread through residents' associations, and paid for by logistics companies per lookup.
+
 # The problem
 
 Indians give directions to their homes by speaking them. "Come past the Milma booth, take the lane after the temple, blue gate, second floor, ring the top bell." Nobody types that into an app's instruction box. Everyone says it on the phone, again and again, to every delivery rider, cab driver, plumber, guest and, on the worst day, the ambulance.
@@ -89,4 +109,4 @@ Pata was designed and built by Arjun Krishnan, an AI student at Amrita Vishwa Vi
 
 ## Try it
 
-The app is live at https://pata-voice.vercel.app, where the sample route plays in any of the five languages. The code is at https://github.com/Arjunx156/pata, and `docker compose up` runs it on any machine, with or without a Gemini key.
+The app is live at https://pata-voice.vercel.app, where the sample route plays in any of the five languages. The three-minute demo video is at https://youtu.be/cZjhDrBCpSs. The code is at https://github.com/Arjunx156/pata, and `docker compose up` runs it on any machine, with or without a Gemini key.

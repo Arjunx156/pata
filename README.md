@@ -7,7 +7,7 @@ Indians give directions to their homes by speaking them: "past the Milma booth, 
 Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2, everyday access track.
 
 - Live app: https://pata-voice.vercel.app
-- Demo video: _added at submission_
+- Demo video: https://youtu.be/cZjhDrBCpSs
 
 <img src="docs/home.png" alt="Pata's home page: the headline Say the way to your home once, beside a real route spoken in Malayalam and heard in Hindi">
 
