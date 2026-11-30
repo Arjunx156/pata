@@ -1,4 +1,4 @@
-import type { Part } from "@google/genai";
+import { type Part, ThinkingLevel } from "@google/genai";
 import type { z } from "zod";
 import { positionAt, simplify, trailDistance } from "../shared/geo.js";
 import {
@@ -55,6 +55,7 @@ export const handleRoute = wrap(RouteRequest, async ({ audio, mimeType, trail, l
   const extracted = await generate({
     label: "route",
     system: EXTRACT,
+    thinking: ThinkingLevel.LOW,
     schema: ExtractedRoute,
     parts: [audioPart(audio, mimeType), { text: `The recorder chose ${langName(language)} before starting.` }],
   });

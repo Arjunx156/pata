@@ -24,6 +24,7 @@ The app starts and shows its main screen with no `.env` at all. Without a key, t
 ## The voice flow
 
 **Household (recorder)**
+
 1. Pick the language you'll speak. Pata answers aloud in it.
 2. Tap Start on the main road and walk to your gate, saying each landmark as you pass it. Pata drops a pin on the map each time you start speaking.
 3. Tap "I'm at my gate". Gemini reads the recording and returns ordered steps, each pinned where you said it, plus the last few metres (gate, floor, bell, the dog).
@@ -31,6 +32,7 @@ The app starts and shows its main screen with no `.env` at all. Without a key, t
 5. Share one link on WhatsApp, or print its QR code for the gate.
 
 **Rider (follower)**
+
 1. Open the link and pick the language Pata should speak.
 2. Tap Start. Each step plays when you're within 30 m of its landmark. Reach a later landmark first and Pata skips ahead and says so.
 3. Hold the bottom third of the screen and ask anything: "which gate?", "repeat", "next". Answers come only from the household's own words. If they didn't mention it, Pata says so.
@@ -73,12 +75,12 @@ Develop with `just api` and `just dev` in two terminals; `just check` type-check
 
 ## Judging criteria, and where to see them
 
-| Criterion | Where it shows |
-|---|---|
+| Criterion                          | Where it shows                                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | A pressing problem for many people | Poor addressing costs India an estimated $10–14 billion a year; about 1 crore gig workers find homes for a living (deck, pages 1–2) |
-| Truly voice-first | Directions in by voice, corrections by voice, questions by voice, turns spoken out; no typing anywhere |
-| Working build and our own code | Every line here was written in this round; `docker compose up` runs it with no keys |
-| Deck, code, video and app agree | The deck describes exactly this flow and these dependencies |
+| Truly voice-first                  | Directions in by voice, corrections by voice, questions by voice, turns spoken out; no typing anywhere                              |
+| Working build and our own code     | Every line here was written in this round; `docker compose up` runs it with no keys                                                 |
+| Deck, code, video and app agree    | The deck describes exactly this flow and these dependencies                                                                         |
 
 ## What's next
 

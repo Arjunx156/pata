@@ -13,6 +13,7 @@ type Pending = Clip & { trail: TrailPoint[]; language: Lang };
 
 const PENDING = "pata:pending";
 const SILENCE_S = 10;
+const MAX_S = 180;
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -51,7 +52,11 @@ export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: str
 
   useEffect(() => {
     if (phase !== "recording") return;
-    const id = setInterval(() => setElapsed(mic.current?.elapsed() ?? 0), 500);
+    const id = setInterval(() => {
+      const t = mic.current?.elapsed() ?? 0;
+      setElapsed(t);
+      if (t >= MAX_S) void stop(); // a longer walk would not fit one upload
+    }, 500);
     return () => clearInterval(id);
   }, [phase]);
 
@@ -196,7 +201,7 @@ export function Record({ onDone, onBack }: { onDone: (route: Route, unclear: str
           </div>
           <p className="muted">
             {pins.length === 0
-              ? "Say each landmark as you pass it. Pata pins it where you said it."
+              ? "Say each landmark as you pass it. Pata pins it where you said it. Up to 3 minutes."
               : `${pins.length} ${pins.length === 1 ? "place" : "places"} pinned so far.`}
           </p>
           <button type="button" className="btn btn-primary btn-big" onClick={() => void stop()}>
