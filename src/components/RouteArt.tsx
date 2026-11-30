@@ -13,7 +13,7 @@ const SIZES = {
 type Pad = readonly [number, number, number, number];
 
 // Project the sample route's real Kochi geometry into an SVG box, keeping its true shape.
-function layout(w: number, h: number, [pt, pr, pb, pl]: Pad) {
+export function layout(w: number, h: number, [pt, pr, pb, pl]: Pad) {
   const trail = SAMPLE_ROUTE.trail;
   const lats = trail.map((p) => p.lat);
   const lngs = trail.map((p) => p.lng);

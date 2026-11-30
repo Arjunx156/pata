@@ -2,10 +2,10 @@ import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import type { Intent, Lang, Route } from "../../shared/schema";
 import { Logo } from "../components/Brand";
+import { City } from "../components/City";
 import { GateCard } from "../components/GateCard";
 import { HoldToTalk } from "../components/HoldToTalk";
 import { RouteArt } from "../components/RouteArt";
-import { Sign } from "../components/Sign";
 import { ApiError, api } from "../lib/api";
 import { reducedMotion } from "../lib/hooks";
 import { LINES } from "../lib/langs";
@@ -68,6 +68,91 @@ const TRAITS = [
   ],
 ] as const;
 
+// "Home", in each language Pata speaks: the one word every set of directions ends on.
+const HOME_WORDS = [
+  { lang: "en", text: "home" },
+  { lang: "hi", text: "घर" },
+  { lang: "ml", text: "വീട്" },
+  { lang: "ta", text: "வீடு" },
+  { lang: "kn", text: "ಮನೆ" },
+];
+
+const WAYS = [
+  { lang: "ml", text: "വീട്ടിലേക്കുള്ള വഴി" },
+  { lang: "hi", text: "घर का रास्ता" },
+  { lang: "ta", text: "வீட்டுக்கு வழி" },
+  { lang: "kn", text: "ಮನೆಯ ದಾರಿ" },
+  { lang: "en", text: "the way home" },
+];
+
+function Kinetic() {
+  const [at, setAt] = useState(0);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (reducedMotion()) return;
+    const id = setInterval(() => setAt((v) => (v + 1) % HOME_WORDS.length), 2400);
+    return () => clearInterval(id);
+  }, []);
+  // The box takes the width of the word showing, so "once." always sits right after it.
+  useEffect(() => {
+    const fit = () => {
+      const el = box.current;
+      const word = el?.children[at] as HTMLElement | undefined;
+      if (el && word) el.style.width = `${word.offsetWidth}px`;
+    };
+    fit();
+    void document.fonts.ready.then(fit);
+  }, [at]);
+  return (
+    <span className="kin" aria-hidden="true" ref={box}>
+      {HOME_WORDS.map((w, i) => (
+        <span key={w.lang} lang={w.lang} className={i === at ? "is-on" : ""}>
+          {w.text}
+        </span>
+      ))}
+      <i key={at} />
+    </span>
+  );
+}
+
+// Counts up once, the first time the number scrolls into view.
+function Count({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [value, setValue] = useState(() => (reducedMotion() ? to : 0));
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion()) return;
+    let raf = 0;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        const t0 = performance.now();
+        const tick = (t: number) => {
+          const k = Math.min(1, (t - t0) / 1500);
+          setValue(Math.round(to * (1 - (1 - k) ** 3)));
+          if (k < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [to]);
+  return <span ref={ref}>{value}</span>;
+}
+
+// A soft light that follows the pointer across a dark section.
+function spot(e: React.PointerEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`);
+}
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function scrollToId(id: string) {
@@ -85,8 +170,8 @@ export function Home({ keySet, mine, go }: Props) {
     // The glass nav turns dark while it floats over the dark section, so it never reads as muddy grey.
     const onScroll = () => {
       setScrolled(window.scrollY > 8);
-      const dark = document.getElementById("why")?.getBoundingClientRect();
-      setOnDark(Boolean(dark && dark.top <= 36 && dark.bottom >= 36));
+      const darks = [...document.querySelectorAll("[data-dark]")].map((el) => el.getBoundingClientRect());
+      setOnDark(darks.some((r) => r.top <= 36 && r.bottom >= 36));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -152,10 +237,13 @@ export function Home({ keySet, mine, go }: Props) {
       </header>
 
       <main>
-        <section className="hero" id="top">
+        <section className="hero" id="top" data-dark onPointerMove={spot}>
           <div className="hero-copy">
-            <h1 className="hero-title">
-              <span>Say the way to</span> <span>your home once.</span>
+            <h1 className="hero-title" aria-label="Say the way to your home once.">
+              <span>Say the way to</span>{" "}
+              <span>
+                your <Kinetic /> once.
+              </span>
             </h1>
             <p className="hero-lede">
               Every rider hears it in their own language, turn by turn, and can ask “which gate?” out loud. No typing, no app to
@@ -184,12 +272,24 @@ export function Home({ keySet, mine, go }: Props) {
             )}
           </div>
           <div className="hero-art">
-            <div className="art-frame">
-              <RouteArt />
-            </div>
-            <Sign />
+            <City />
           </div>
         </section>
+
+        <div className="marquee" aria-hidden="true">
+          <div className="marquee-track">
+            {[0, 1].map((k) => (
+              <div className="marquee-set" key={k}>
+                {WAYS.map((w) => (
+                  <span key={w.lang} lang={w.lang}>
+                    {w.text}
+                    <i />
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
 
         <section className="story" id="how" aria-labelledby="how-title">
           <div className="section-head">
@@ -228,7 +328,7 @@ export function Home({ keySet, mine, go }: Props) {
           </div>
         </section>
 
-        <section className="why" id="why" aria-labelledby="why-title">
+        <section className="why" id="why" aria-labelledby="why-title" data-dark onPointerMove={spot}>
           <div className="section-head">
             <h2 className="h2" id="why-title">
               Every home in India is explained out loud, again and again.
@@ -240,7 +340,12 @@ export function Home({ keySet, mine, go }: Props) {
           </div>
           <dl className="stats">
             <div className="stat">
-              <dt>$10–14 bn</dt>
+              <dt>
+                <span aria-hidden="true">
+                  $<Count to={10} />–<Count to={14} /> bn
+                </span>
+                <span className="sr-only">$10–14 bn</span>
+              </dt>
               <dd>
                 lost in India every year to poor addressing, about half a percent of GDP.
                 <span className="stat-src">Delhivery and MIT</span>
@@ -254,7 +359,12 @@ export function Home({ keySet, mine, go }: Props) {
               </dd>
             </div>
             <div className="stat">
-              <dt>30%</dt>
+              <dt>
+                <span aria-hidden="true">
+                  <Count to={30} />%
+                </span>
+                <span className="sr-only">30%</span>
+              </dt>
               <dd>
                 of delivery cost in India is the last mile, against 10 to 12% where addresses are structured.
                 <span className="stat-src">Industry estimates</span>
