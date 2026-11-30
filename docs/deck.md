@@ -9,7 +9,7 @@ date: November 2026
 
 Pata lets a household say the way to their home once, in their own language, and lets every delivery rider hear it turn by turn in theirs. Nobody types, and nobody makes a call. The deck, the code, the video and the live app all describe this same product.
 
-Live app: https://pata-voice.vercel.app. Demo video, three minutes: https://youtu.be/cZjhDrBCpSs. Code: https://github.com/Arjunx156/pata, which starts with `docker compose up` and shows its main screen with no keys.
+Live app: https://pata-voice.vercel.app. Demo video, under three minutes: https://youtu.be/BdSV5nq1OII. Code: https://github.com/Arjunx156/pata, which starts with `docker compose up` and shows its main screen with no keys.
 
 ## Where each judging question is answered
 
@@ -109,4 +109,4 @@ Pata was designed and built by Arjun Krishnan, an AI student at Amrita Vishwa Vi
 
 ## Try it
 
-The app is live at https://pata-voice.vercel.app, where the sample route plays in any of the five languages. The three-minute demo video is at https://youtu.be/cZjhDrBCpSs. The code is at https://github.com/Arjunx156/pata, and `docker compose up` runs it on any machine, with or without a Gemini key.
+The app is live at https://pata-voice.vercel.app, where the sample route plays in any of the five languages. The demo video, under three minutes, is at https://youtu.be/BdSV5nq1OII. The code is at https://github.com/Arjunx156/pata, and `docker compose up` runs it on any machine, with or without a Gemini key.
