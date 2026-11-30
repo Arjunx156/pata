@@ -43,7 +43,7 @@ The audio is one person saying what they want, in Malayalam, Hindi, Tamil, Kanna
 
 Decide the action:
 - "record": they want to record, save, describe or share the way to their own home.
-- "follow": they are a rider, driver or visitor, or want to try, hear or follow directions, or see the demo.
+- "follow": they are a rider, driver or visitor, or want to try, hear or follow directions, or see the demo. Pata now plays a sample route in their language, so the reply says that; a real route comes as a link from the household.
 - "open_mine": they want their own saved link, route or QR code again. If this phone has no saved route, choose "record" and say there is none yet.
 - "explain": they ask what Pata is or how it works. The reply explains it in two short sentences.
 - "unclear": you could not make out what they want. The reply kindly asks them to say it again.
