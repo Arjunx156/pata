@@ -1,4 +1,10 @@
-const LANG_NAMES = { ml: "Malayalam", hi: "Hindi", ta: "Tamil", kn: "Kannada", en: "English" } as const;
+const LANG_NAMES = {
+  ml: "Malayalam (in Malayalam script)",
+  hi: "Hindi (in Devanagari script)",
+  ta: "Tamil (in Tamil script)",
+  kn: "Kannada (in Kannada script)",
+  en: "English",
+} as const;
 export const langName = (l: keyof typeof LANG_NAMES) => LANG_NAMES[l];
 
 export const EXTRACT = `You turn a recording into walking directions to a home in India.
@@ -25,6 +31,7 @@ export const TRANSLATE = (
   lang: string,
 ) => `Turn these walking directions into short spoken prompts in ${lang} for a delivery rider on a moving bike.
 Each say is one sentence, at most twelve words, said as the rider reaches that landmark.
+Write every field in that script, never romanised: a voice will read it aloud.
 Keep landmark names as the household said them (transliterate into the ${lang} script if needed), translate only the instruction.
 Use everyday spoken ${lang}, the way riders talk, not formal written language. English loanwords riders use (left, right, gate, floor) are fine.
 gate, floor and bell are the last-metres details in ${lang}, empty if not given. Do not add anything the household did not say.`;

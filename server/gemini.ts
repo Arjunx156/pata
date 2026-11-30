@@ -1,6 +1,6 @@
 import { ApiError, GoogleGenAI, type Part, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
-import { config } from "./config.js";
+import { config, type Tier } from "./config.js";
 
 export class KeyMissing extends Error {}
 
@@ -12,28 +12,31 @@ function jsonSchema(schema: z.ZodType) {
   );
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-function retryable(err: unknown) {
-  return err instanceof ApiError && (err.status === 429 || err.status >= 500);
+// Overloaded, rate-limited or too slow: worth trying the next model.
+function transient(err: unknown) {
+  if (err instanceof ApiError) return err.status === 429 || err.status >= 500;
+  return err instanceof Error && (err.name === "AbortError" || /abort|timeout|fetch failed/i.test(err.message));
 }
 
-// One structured call: JSON out, validated, one repair retry, backoff on 429/5xx.
+// One structured call: JSON out, validated, one repair retry, falling through the model tier.
 export async function generate<T>(opts: {
   label: string;
   system: string;
   parts: Part[];
   schema: z.ZodType<T>;
-  // Riders wait on these calls, so thinking stays minimal unless the task needs it.
+  tier: Tier;
   thinking?: ThinkingLevel;
 }): Promise<T> {
-  const { apiKey, model, timeoutMs } = config();
+  const { apiKey, models, timeoutMs } = config();
   if (!apiKey) throw new KeyMissing("GEMINI_API_KEY is not set");
   const ai = new GoogleGenAI({ apiKey });
+  const chain = models[opts.tier];
   let parts = opts.parts;
   let repaired = false;
+  let lastErr: unknown;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let i = 0; i < chain.length; i++) {
+    const model = chain[i];
     const started = Date.now();
     try {
       const res = await ai.models.generateContent({
@@ -56,15 +59,17 @@ export async function generate<T>(opts: {
       if (parsed.success) return parsed.data;
       if (repaired) throw new Error(`invalid model output: ${parsed.error.message}`);
       repaired = true;
+      i--; // same model, with the validation error attached
       parts = [
         ...opts.parts,
         { text: `Your last answer failed validation: ${parsed.error.message}. Answer again, matching the schema exactly.` },
       ];
     } catch (err) {
-      if (!retryable(err) || attempt === 2) throw err;
-      console.warn(`[gemini] ${opts.label} retry after ${(err as ApiError).status}`);
-      await sleep(800 * 2 ** attempt);
+      lastErr = err;
+      if (!transient(err)) throw err;
+      const why = err instanceof ApiError ? err.status : "timeout";
+      console.warn(`[gemini] ${opts.label} model=${model} failed (${why}) after ${Date.now() - started} ms`);
     }
   }
-  throw new Error("unreachable");
+  throw lastErr;
 }

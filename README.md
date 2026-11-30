@@ -57,12 +57,12 @@ flowchart LR
 
 - **Words meet places in code, not in the model.** Gemini returns when each landmark was said (`said_at_s`); the server interpolates the GPS trail at that second. The model never guesses coordinates.
 - **The route lives in the link.** It is compressed into the URL fragment, which browsers never send to a server. Pata stores no home locations, and there is no database to breach.
-- **Every model reply is checked.** Gemini answers through a JSON schema, the server validates it with Zod, retries once with the validation error attached, and backs off on 429 and 5xx. Model id and key come from the environment.
+- **Every model reply is checked.** Gemini answers through a JSON schema, the server validates it with Zod and retries once with the validation error attached. A 429, a 5xx or a 20-second stall moves the call to the next model in its tier. Model ids and the key come from the environment.
 - **Built for the street.** Push-to-talk beats traffic noise. The screen stays awake while recording and following. A recording made without signal is saved on the phone and sent when signal returns. Ten seconds of silence while recording gets a spoken nudge.
 
 ## Stack
 
-React 19, TypeScript (strict) and Vite, Leaflet with OpenStreetMap, the browser's MediaRecorder, Geolocation, Wake Lock and Speech Synthesis APIs. The API is five small handlers in `server/handlers.ts`, served by Bun in Docker and as Vercel functions from `api/`. Gemini (`gemini-3.5-flash` by default, set by `GEMINI_MODEL`) through `@google/genai`.
+React 19, TypeScript (strict) and Vite, Leaflet with OpenStreetMap, the browser's MediaRecorder, Geolocation, Wake Lock and Speech Synthesis APIs. The API is five small handlers in `server/handlers.ts`, served by Bun in Docker and as Vercel functions from `api/`. Gemini through `@google/genai`: 3.5 Flash reads recordings and corrections, 3.1 Flash-Lite answers riders in about two seconds, and each call falls through to the next model if one is overloaded (set in `GEMINI_MODELS` and `GEMINI_FAST_MODELS`).
 
 ```text
 api/          Vercel function entry points, one line each

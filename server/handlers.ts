@@ -54,6 +54,7 @@ export const handleRoute = wrap(RouteRequest, async ({ audio, mimeType, trail, l
   const sorted = [...trail].sort((a, b) => a.t - b.t);
   const extracted = await generate({
     label: "route",
+    tier: "quality",
     system: EXTRACT,
     thinking: ThinkingLevel.LOW,
     schema: ExtractedRoute,
@@ -99,6 +100,7 @@ export const handleRevise = wrap(ReviseRequest, async ({ route, audio, mimeType 
   }));
   const rev = await generate({
     label: "revise",
+    tier: "quality",
     system: REVISE,
     schema: Revision,
     parts: [
@@ -125,6 +127,7 @@ export const handleRevise = wrap(ReviseRequest, async ({ route, audio, mimeType 
 export const handleTranslate = wrap(TranslateRequest, async ({ route, language }) =>
   generate({
     label: "translate",
+    tier: "fast",
     system: TRANSLATE(langName(language)),
     schema: Spoken,
     parts: [{ text: householdWords(route) }],
@@ -134,6 +137,7 @@ export const handleTranslate = wrap(TranslateRequest, async ({ route, language }
 export const handleAsk = wrap(AskRequest, async ({ route, language, step, audio, mimeType }) =>
   generate({
     label: "ask",
+    tier: "fast",
     system: ASK(langName(language)),
     schema: Answer,
     parts: [
@@ -144,6 +148,6 @@ export const handleAsk = wrap(AskRequest, async ({ route, language, step, audio,
 );
 
 export async function handleHealth(): Promise<Response> {
-  const { apiKey, model } = config();
-  return json({ keySet: Boolean(apiKey), model });
+  const { apiKey, models } = config();
+  return json({ keySet: Boolean(apiKey), models });
 }
